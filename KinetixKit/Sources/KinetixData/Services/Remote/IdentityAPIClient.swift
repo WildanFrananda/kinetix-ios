@@ -18,15 +18,18 @@ public struct IdentityAPIClient: Sendable {
     public func login(
         email: String,
         password: String,
+        turnstileToken: String? = nil,
     ) async -> Result<SignInOutcome, Failure> {
         let dto = LoginRequestDTO(email: email, password: password)
         guard let body = try? JSONEncoder().encode(dto) else {
             return .failure(.validation(ValidationFailure()))
         }
 
+        let headers = turnstileHeaders(turnstileToken)
         let request = HTTPRequest(
             method: .post,
             path: "/api/v1/auth/login",
+            headers: headers,
             body: body,
             isWrite: true,
             hasOwnUnauthorized: true,
@@ -53,15 +56,18 @@ public struct IdentityAPIClient: Sendable {
     public func register(
         email: String,
         password: String,
+        turnstileToken: String? = nil,
     ) async -> Result<AuthSession, Failure> {
         let dto = RegisterRequestDTO(email: email, password: password)
         guard let body = try? JSONEncoder().encode(dto) else {
             return .failure(.validation(ValidationFailure()))
         }
 
+        let headers = turnstileHeaders(turnstileToken)
         let request = HTTPRequest(
             method: .post,
             path: "/api/v1/auth/register",
+            headers: headers,
             body: body,
             isWrite: true,
             hasOwnUnauthorized: true,
@@ -341,5 +347,13 @@ public struct IdentityAPIClient: Sendable {
 
             return .success(profile)
         }
+    }
+
+    private func turnstileHeaders(_ token: String?) -> [String: String] {
+        guard let token else {
+            return [:]
+        }
+
+        return ["X-Turnstile-Token": token]
     }
 }

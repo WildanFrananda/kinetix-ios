@@ -120,4 +120,43 @@ struct HttpFailureMapperTests {
         )
         #expect(mapper.mapTransportError(cancelled) == .cancelled)
     }
+
+    @Test
+    func classifies403BotChallengeErrorCodesAndPlainForbidden() {
+        let requiredResponse = HTTPResponse(
+            statusCode: 403,
+            headers: [:],
+            body: Data(
+                #"{"error":"BOT_CHALLENGE_REQUIRED","message":"verify","challengeUrl":"/api/v1/edge/turnstile/challenge"}"#
+                    .utf8
+            ),
+            requestId: "req-bot-required",
+        )
+        #expect(
+            mapper.mapResponse(requiredResponse, isWrite: true, hasOwnUnauthorized: true)
+                == .botChallengeRequired(.required, "/api/v1/edge/turnstile/challenge")
+        )
+
+        let failedResponse = HTTPResponse(
+            statusCode: 403,
+            headers: [:],
+            body: Data(#"{"error":"BOT_CHALLENGE_FAILED","message":"retry"}"#.utf8),
+            requestId: "req-bot-failed",
+        )
+        #expect(
+            mapper.mapResponse(failedResponse, isWrite: true, hasOwnUnauthorized: true)
+                == .botChallengeRequired(.failed, nil)
+        )
+
+        let plain403 = HTTPResponse(
+            statusCode: 403,
+            headers: [:],
+            body: Data(#"{"error":"FORBIDDEN","message":"denied"}"#.utf8),
+            requestId: "req-forbidden",
+        )
+        #expect(
+            mapper.mapResponse(plain403, isWrite: true, hasOwnUnauthorized: false)
+                == .forbidden
+        )
+    }
 }

@@ -19,6 +19,7 @@ public struct ApiErrorParser: Sendable {
         let code = dict["code"] as? String
         let field = dict["field"] as? String
         let traceId = (dict["traceId"] as? String) ?? (dict["requestId"] as? String)
+        let challengeUrl = dict["challengeUrl"] as? String
 
         let retryAfterSeconds: Int?
         if let intValue = dict["retryAfterSeconds"] as? Int {
@@ -56,6 +57,7 @@ public struct ApiErrorParser: Sendable {
             retryAfterSeconds: retryAfterSeconds,
             field: field,
             traceId: traceId,
+            challengeUrl: challengeUrl,
             isServiceJSON: hasServiceFields && !isGatewayUnauthorizedOnly,
         )
     }

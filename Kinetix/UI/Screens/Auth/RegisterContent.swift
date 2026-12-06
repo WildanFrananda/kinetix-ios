@@ -130,7 +130,7 @@ struct RegisterContent: View {
     @ViewBuilder
     private var statusSection: some View {
         switch state {
-        case .idle, .submitting, .registered:
+        case .idle, .submitting, .botChallengeRequired, .registered:
             EmptyView()
         case .rateLimited(let seconds):
             KinetixStatusBanner(

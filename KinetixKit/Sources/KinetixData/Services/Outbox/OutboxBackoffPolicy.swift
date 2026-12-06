@@ -29,8 +29,9 @@ public struct OutboxBackoffPolicy: Sendable {
             return true
         case .conflict:
             return operationKind == .profileUpdate
-        case .validation, .unprocessable, .unauthorized, .forbidden, .notFound,
-            .unsupportedAccountRole, .ledgerUnavailable, .unreadableResponse, .cancelled:
+        case .validation, .unprocessable, .unauthorized, .forbidden, .botChallengeRequired,
+            .botChallengeUnavailable, .notFound, .unsupportedAccountRole, .ledgerUnavailable,
+            .unreadableResponse, .cancelled:
             return false
         }
     }

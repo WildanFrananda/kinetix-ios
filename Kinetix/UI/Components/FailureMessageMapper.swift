@@ -26,6 +26,15 @@ struct FailureMessageMapper {
             return .errorInvalidCredentials
         case .forbidden:
             return .errorForbidden
+        case .botChallengeRequired(let reason, _):
+            switch reason {
+            case .required:
+                return .errorBotChallengeRequired
+            case .failed:
+                return .errorBotChallengeFailed
+            }
+        case .botChallengeUnavailable:
+            return .errorBotChallengeUnavailable
         case .notFound:
             return .errorNotFound
         case .conflict:

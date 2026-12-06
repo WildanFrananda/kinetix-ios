@@ -95,4 +95,83 @@ struct AuthViewModelsTests {
             viewModel.state == .failed(.unauthorized(UnauthorizedFailure(code: "Unauthorized")))
         )
     }
+
+    @Test
+    func signInPresentsBotChallengeWhenConfiguredAndRetriesWithTurnstileToken() async throws {
+        let baseURL = try #require(URL(string: "https://api.example.test"))
+        let expectedChallengeURL = try #require(
+            URL(string: "https://api.example.test/api/v1/edge/turnstile/challenge")
+        )
+        let turnstileConfig = TurnstileConfig(baseURL: baseURL)
+        let authRepo = FakeAuthRepository()
+        authRepo.setSignInResult(
+            .failure(.botChallengeRequired(.required, "/api/v1/edge/turnstile/challenge"))
+        )
+
+        let viewModel = SignInViewModel(
+            authRepository: authRepo,
+            clock: FakeAppClock(),
+            turnstileConfig: turnstileConfig,
+        )
+        viewModel.email = "buyer@example.test"
+        viewModel.password = "123456"
+        viewModel.submit()
+        try? await Task.sleep(for: .milliseconds(20))
+
+        #expect(viewModel.state == .botChallengeRequired(expectedChallengeURL))
+        #expect(!viewModel.canSubmit)
+
+        let expectedSession = AuthSession(
+            accessToken: "a",
+            refreshToken: "r",
+            expiresAt: Date(timeIntervalSince1970: 1_760_000_900),
+            user: UserIdentity(
+                accountId: try #require(AccountId(1)),
+                principalId: try #require(
+                    PrincipalId("0f8b6c1e-5a2d-4c3b-9e7f-1a2b3c4d5e6f")
+                ),
+                email: "buyer@example.test",
+                role: .customer,
+            ),
+        )
+        authRepo.setSignInResult(.success(.signedIn(expectedSession)))
+        viewModel.submit(turnstileToken: "cf-token-123")
+        try? await Task.sleep(for: .milliseconds(20))
+
+        #expect(authRepo.signInTokens() == [nil, "cf-token-123"])
+        #expect(viewModel.state == .signedIn(expectedSession))
+    }
+
+    @Test
+    func registerReportsUnavailableWhenBaseURLMissingAndResetsOnCancel() async {
+        let unconfiguredRepo = FakeAuthRepository()
+        unconfiguredRepo.setRegisterResult(.failure(.botChallengeRequired(.required, nil)))
+        let unavailableVM = RegisterViewModel(
+            authRepository: unconfiguredRepo,
+            clock: FakeAppClock(),
+            turnstileConfig: TurnstileConfig(),
+        )
+        unavailableVM.email = "buyer@example.test"
+        unavailableVM.password = "twelve12char"
+        unavailableVM.submit()
+        try? await Task.sleep(for: .milliseconds(20))
+
+        #expect(unavailableVM.state == .failed(.botChallengeUnavailable))
+
+        let configuredURL = URL(string: "https://api.example.test")
+        let configuredRepo = FakeAuthRepository()
+        configuredRepo.setRegisterResult(.failure(.botChallengeRequired(.required, nil)))
+        let configuredVM = RegisterViewModel(
+            authRepository: configuredRepo,
+            clock: FakeAppClock(),
+            turnstileConfig: TurnstileConfig(baseURL: configuredURL),
+        )
+        configuredVM.email = "buyer@example.test"
+        configuredVM.password = "twelve12char"
+        configuredVM.submit()
+        try? await Task.sleep(for: .milliseconds(20))
+
+        configuredVM.cancelBotChallenge()
+        #expect(configuredVM.state == .idle)
+    }
 }

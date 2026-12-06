@@ -28,8 +28,13 @@ public struct DefaultAuthRepository: AuthRepository {
     public func signIn(
         email: String,
         password: String,
+        turnstileToken: String?,
     ) async -> Result<SignInOutcome, Failure> {
-        let result = await apiClient.login(email: email, password: password)
+        let result = await apiClient.login(
+            email: email,
+            password: password,
+            turnstileToken: turnstileToken,
+        )
         switch result {
         case .failure(let failure):
             return .failure(failure)
@@ -48,8 +53,13 @@ public struct DefaultAuthRepository: AuthRepository {
     public func register(
         email: String,
         password: String,
+        turnstileToken: String?,
     ) async -> Result<AuthSession, Failure> {
-        let result = await apiClient.register(email: email, password: password)
+        let result = await apiClient.register(
+            email: email,
+            password: password,
+            turnstileToken: turnstileToken,
+        )
         switch result {
         case .failure(let failure):
             return .failure(failure)

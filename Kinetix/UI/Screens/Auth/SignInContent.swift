@@ -107,7 +107,7 @@ struct SignInContent: View {
     @ViewBuilder
     private var statusSection: some View {
         switch state {
-        case .idle, .submitting, .signedIn, .twoFactorRequired:
+        case .idle, .submitting, .botChallengeRequired, .signedIn, .twoFactorRequired:
             EmptyView()
         case .rateLimited(let seconds, let isSignInDelayed):
             KinetixStatusBanner(

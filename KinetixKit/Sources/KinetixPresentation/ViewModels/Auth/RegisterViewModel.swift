@@ -10,14 +10,17 @@ public final class RegisterViewModel {
 
     private let authRepository: any AuthRepository
     private let clock: any AppClock
+    private let turnstileConfig: TurnstileConfig
     private var activeTask: Task<Void, Never>?
 
     public init(
         authRepository: any AuthRepository,
         clock: any AppClock,
+        turnstileConfig: TurnstileConfig = TurnstileConfig(),
     ) {
         self.authRepository = authRepository
         self.clock = clock
+        self.turnstileConfig = turnstileConfig
     }
 
     public var isPasswordLengthValid: Bool {
@@ -35,15 +38,24 @@ public final class RegisterViewModel {
         }
 
         switch state {
-        case .submitting, .rateLimited:
+        case .submitting, .botChallengeRequired, .rateLimited:
             return false
         case .idle, .failed, .registered:
             return true
         }
     }
 
-    public func submit() {
-        guard canSubmit else {
+    private var isAwaitingBotChallenge: Bool {
+        if case .botChallengeRequired = state {
+            return true
+        }
+
+        return false
+    }
+
+    public func submit(turnstileToken: String? = nil) {
+        let canRetryChallenge = turnstileToken != nil && isAwaitingBotChallenge
+        guard canSubmit || canRetryChallenge else {
             return
         }
 
@@ -53,7 +65,11 @@ public final class RegisterViewModel {
         activeTask?.cancel()
         state = .submitting
         activeTask = Task {
-            await performRegistration(email: submittedEmail, password: submittedPassword)
+            await performRegistration(
+                email: submittedEmail,
+                password: submittedPassword,
+                turnstileToken: turnstileToken,
+            )
         }
     }
 
@@ -62,17 +78,46 @@ public final class RegisterViewModel {
         activeTask = nil
     }
 
+    public func cancelBotChallenge() {
+        if case .botChallengeRequired = state {
+            state = .idle
+        }
+    }
+
+    public func failBotChallenge() {
+        if case .botChallengeRequired = state {
+            state = .failed(.botChallengeRequired(.failed))
+        }
+    }
+
     private func performRegistration(
         email: String,
         password: String,
+        turnstileToken: String?,
     ) async {
-        let result = await authRepository.register(email: email, password: password)
+        let result = await authRepository.register(
+            email: email,
+            password: password,
+            turnstileToken: turnstileToken,
+        )
         switch result {
         case .success(let session):
             self.password = ""
             state = .registered(session)
         case .failure(.cancelled):
             state = .idle
+        case .failure(.botChallengeRequired(let reason, let challengePath)):
+            if turnstileToken == nil {
+                if let challengeURL = turnstileConfig.resolveChallengeURL(
+                    challengePath: challengePath
+                ) {
+                    state = .botChallengeRequired(challengeURL)
+                } else {
+                    state = .failed(.botChallengeUnavailable)
+                }
+            } else {
+                state = .failed(.botChallengeRequired(reason, challengePath))
+            }
         case .failure(.rateLimited(let rateLimit)):
             await runCountdown(seconds: rateLimit.retryAfterSeconds)
         case .failure(let failure):

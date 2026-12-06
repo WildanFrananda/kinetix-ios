@@ -100,4 +100,24 @@ struct AppConfigValidatorTests {
             }
         }
     }
+
+    @Test
+    func resolvesHostedTurnstileURLAndRejectsUnsafePaths() throws {
+        let base = try #require(URL(string: "https://api.example.test"))
+        let config = TurnstileConfig(baseURL: base)
+
+        #expect(
+            config.resolveChallengeURL()?.absoluteString
+                == "https://api.example.test/api/v1/edge/turnstile/challenge"
+        )
+        #expect(
+            config.resolveChallengeURL(challengePath: "/api/v1/edge/turnstile/challenge")?
+                .absoluteString == "https://api.example.test/api/v1/edge/turnstile/challenge"
+        )
+        #expect(config.resolveChallengeURL(challengePath: "//evil.test/x") == nil)
+        #expect(config.resolveChallengeURL(challengePath: "https://evil.test/x") == nil)
+        #expect(config.resolveChallengeURL(challengePath: "/api/../evil") == nil)
+        let httpConfig = TurnstileConfig(baseURL: URL(string: "http://api.example.test"))
+        #expect(httpConfig.resolveChallengeURL() == nil)
+    }
 }

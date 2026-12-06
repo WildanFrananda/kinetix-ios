@@ -244,8 +244,9 @@ public struct DefaultProfileRepository: ProfileRepository {
         switch failure {
         case .networkNotSent, .outcomeUnknown, .serviceUnavailable, .rateLimited, .server:
             return true
-        case .sessionExpired, .unauthorized, .forbidden, .notFound, .conflict, .validation,
-            .unprocessable, .unsupportedAccountRole, .sessionUnavailable, .ledgerUnavailable,
+        case .sessionExpired, .unauthorized, .forbidden, .botChallengeRequired,
+            .botChallengeUnavailable, .notFound, .conflict, .validation, .unprocessable,
+            .unsupportedAccountRole, .sessionUnavailable, .ledgerUnavailable,
             .unreadableResponse, .cancelled:
             return false
         }

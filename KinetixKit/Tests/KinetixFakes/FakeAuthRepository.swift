@@ -9,6 +9,8 @@ public final class FakeAuthRepository: AuthRepository {
             registerResult: Result<AuthSession, Failure>,
             verifyResult: Result<AuthSession, Failure>,
             signOutCount: Int,
+            signInTokens: [String?],
+            registerTokens: [String?],
         )
     >(
         (
@@ -16,6 +18,8 @@ public final class FakeAuthRepository: AuthRepository {
             registerResult: .failure(.networkNotSent),
             verifyResult: .failure(.networkNotSent),
             signOutCount: 0,
+            signInTokens: [],
+            registerTokens: [],
         )
     )
 
@@ -37,18 +41,34 @@ public final class FakeAuthRepository: AuthRepository {
         return state.withLock { $0.signOutCount }
     }
 
+    public func signInTokens() -> [String?] {
+        return state.withLock { $0.signInTokens }
+    }
+
+    public func registerTokens() -> [String?] {
+        return state.withLock { $0.registerTokens }
+    }
+
     public func signIn(
         email: String,
         password: String,
+        turnstileToken: String?,
     ) async -> Result<SignInOutcome, Failure> {
-        return state.withLock { $0.signInResult }
+        return state.withLock { current in
+            current.signInTokens.append(turnstileToken)
+            return current.signInResult
+        }
     }
 
     public func register(
         email: String,
         password: String,
+        turnstileToken: String?,
     ) async -> Result<AuthSession, Failure> {
-        return state.withLock { $0.registerResult }
+        return state.withLock { current in
+            current.registerTokens.append(turnstileToken)
+            return current.registerResult
+        }
     }
 
     public func verifyTwoFactor(

@@ -30,16 +30,45 @@ struct SignInScreen: View {
             state: viewModel.state,
             canSubmit: viewModel.canSubmit,
             failureMapper: failureMapper,
-            onSubmit: viewModel.submit,
+            onSubmit: {
+                viewModel.submit()
+            },
             onNavigateRegister: onNavigateRegister,
         )
+        .sheet(
+            isPresented: Binding(
+                get: {
+                    if case .botChallengeRequired = viewModel.state {
+                        return true
+                    }
+
+                    return false
+                },
+                set: { isPresented in
+                    if !isPresented {
+                        viewModel.cancelBotChallenge()
+                    }
+                },
+            )
+        ) {
+            if case .botChallengeRequired(let challengeURL) = viewModel.state {
+                TurnstileChallengeSheet(
+                    challengeURL: challengeURL,
+                    onToken: { token in
+                        viewModel.submit(turnstileToken: token)
+                    },
+                    onCancel: viewModel.cancelBotChallenge,
+                    onError: viewModel.failBotChallenge,
+                )
+            }
+        }
         .onChange(of: viewModel.state) { _, next in
             switch next {
             case .signedIn(let session):
                 onSignedIn(session)
             case .twoFactorRequired(let challenge):
                 onTwoFactorRequired(challenge)
-            case .idle, .submitting, .rateLimited, .failed:
+            case .idle, .submitting, .botChallengeRequired, .rateLimited, .failed:
                 break
             }
         }

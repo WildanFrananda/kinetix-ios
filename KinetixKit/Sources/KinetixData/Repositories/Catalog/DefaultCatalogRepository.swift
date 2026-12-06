@@ -105,7 +105,8 @@ public struct DefaultCatalogRepository: CatalogRepository {
         switch failure {
         case .networkNotSent, .outcomeUnknown, .serviceUnavailable, .server, .rateLimited:
             return true
-        case .validation, .unauthorized, .forbidden, .notFound, .conflict, .unprocessable,
+        case .validation, .unauthorized, .forbidden, .botChallengeRequired,
+            .botChallengeUnavailable, .notFound, .conflict, .unprocessable,
             .sessionExpired, .sessionUnavailable, .ledgerUnavailable, .unreadableResponse,
             .unsupportedAccountRole, .cancelled:
             return false

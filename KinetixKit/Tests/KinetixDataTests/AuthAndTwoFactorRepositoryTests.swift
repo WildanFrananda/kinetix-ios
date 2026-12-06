@@ -220,4 +220,89 @@ struct AuthAndTwoFactorRepositoryTests {
             exhausted == .failure(.unauthorized(UnauthorizedFailure(code: "CHALLENGE_EXHAUSTED")))
         )
     }
+
+    @Test
+    func signInAndRegisterForwardTurnstileHeaderOnlyWhenProvided() async throws {
+        let clock = FakeAppClock()
+        let vault = FakeSessionVault()
+        let customerJSON = Data(
+            """
+            {
+              "accessToken": "c-access",
+              "refreshToken": "c-refresh",
+              "expiresIn": 900,
+              "tokenType": "Bearer",
+              "user": {
+                "id": 9,
+                "email": "buyer@example.test",
+                "role": "customer",
+                "principalId": "0f8b6c1e-5a2d-4c3b-9e7f-1a2b3c4d5e6f"
+              }
+            }
+            """.utf8
+        )
+        let okStatus = 200
+        let transport = FakeHTTPTransport(
+            responses: [
+                .success(
+                    HTTPResponse(
+                        statusCode: okStatus,
+                        headers: [:],
+                        body: customerJSON,
+                        requestId: "r1",
+                    )
+                ),
+                .success(
+                    HTTPResponse(
+                        statusCode: okStatus,
+                        headers: [:],
+                        body: customerJSON,
+                        requestId: "r2",
+                    )
+                ),
+                .success(
+                    HTTPResponse(
+                        statusCode: okStatus,
+                        headers: [:],
+                        body: customerJSON,
+                        requestId: "r3",
+                    )
+                ),
+            ]
+        )
+        let renewer = SessionRenewer(
+            vault: vault,
+            refreshTransport: TokenRefreshTransport(transport: transport, clock: clock),
+            clock: clock,
+        )
+        let repo = DefaultAuthRepository(
+            apiClient: IdentityAPIClient(
+                apiCaller: SafeApiCaller(transport: transport, sessionRenewer: renewer),
+                clock: clock,
+            ),
+            vault: vault,
+            cacheStore: FakeProfileCacheStore(),
+            routeStore: FakeRoutePersistenceStore(),
+            analyticsTracker: FakeAnalyticsTracker(),
+            crashReporter: FakeCrashReporter(),
+        )
+
+        _ = await repo.signIn(email: "buyer@example.test", password: "secret", turnstileToken: nil)
+        _ = await repo.signIn(
+            email: "buyer@example.test",
+            password: "secret",
+            turnstileToken: "cf-sign-in-token",
+        )
+        _ = await repo.register(
+            email: "buyer@example.test",
+            password: "twelve12char",
+            turnstileToken: "cf-register-token",
+        )
+
+        let sent = transport.sentRequests()
+        #expect(sent.count == 3)
+        #expect(sent[0].headers["X-Turnstile-Token"] == nil)
+        #expect(sent[1].headers["X-Turnstile-Token"] == "cf-sign-in-token")
+        #expect(sent[2].headers["X-Turnstile-Token"] == "cf-register-token")
+    }
 }

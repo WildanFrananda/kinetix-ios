@@ -112,12 +112,20 @@ final class AppContainer {
 
     func makeSignInViewModel(config: AppConfig) -> SignInViewModel {
         let deps = resolveDependencies(for: config)
-        return SignInViewModel(authRepository: deps.authRepository, clock: deps.clock)
+        return SignInViewModel(
+            authRepository: deps.authRepository,
+            clock: deps.clock,
+            turnstileConfig: TurnstileConfig(baseURL: config.httpBaseURL),
+        )
     }
 
     func makeRegisterViewModel(config: AppConfig) -> RegisterViewModel {
         let deps = resolveDependencies(for: config)
-        return RegisterViewModel(authRepository: deps.authRepository, clock: deps.clock)
+        return RegisterViewModel(
+            authRepository: deps.authRepository,
+            clock: deps.clock,
+            turnstileConfig: TurnstileConfig(baseURL: config.httpBaseURL),
+        )
     }
 
     func makeTwoFactorChallengeViewModel(

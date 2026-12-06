@@ -45,7 +45,14 @@ public struct HttpFailureMapper: Sendable {
 
             return .sessionExpired
         case 403:
-            return .forbidden
+            switch envelope.machineCode {
+            case "BOT_CHALLENGE_REQUIRED":
+                return .botChallengeRequired(.required, envelope.challengeUrl)
+            case "BOT_CHALLENGE_FAILED":
+                return .botChallengeRequired(.failed, envelope.challengeUrl)
+            default:
+                return .forbidden
+            }
         case 404:
             return .notFound
         case 409:
@@ -75,6 +82,10 @@ public struct HttpFailureMapper: Sendable {
             }
 
             if response.statusCode == 503 {
+                if envelope.machineCode == "BOT_CHALLENGE_UNAVAILABLE" {
+                    return .botChallengeUnavailable
+                }
+
                 return .serviceUnavailable
             }
 

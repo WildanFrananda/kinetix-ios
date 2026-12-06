@@ -24,8 +24,37 @@ struct RegisterScreen: View {
             state: viewModel.state,
             canSubmit: viewModel.canSubmit,
             failureMapper: failureMapper,
-            onSubmit: viewModel.submit,
+            onSubmit: {
+                viewModel.submit()
+            },
         )
+        .sheet(
+            isPresented: Binding(
+                get: {
+                    if case .botChallengeRequired = viewModel.state {
+                        return true
+                    }
+
+                    return false
+                },
+                set: { isPresented in
+                    if !isPresented {
+                        viewModel.cancelBotChallenge()
+                    }
+                },
+            )
+        ) {
+            if case .botChallengeRequired(let challengeURL) = viewModel.state {
+                TurnstileChallengeSheet(
+                    challengeURL: challengeURL,
+                    onToken: { token in
+                        viewModel.submit(turnstileToken: token)
+                    },
+                    onCancel: viewModel.cancelBotChallenge,
+                    onError: viewModel.failBotChallenge,
+                )
+            }
+        }
         .onChange(of: viewModel.state) { _, next in
             if case .registered(let session) = next {
                 onRegistered(session)

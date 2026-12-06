@@ -932,6 +932,57 @@
         }
       }
     },
+    "error_bot_challenge_failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Security verification failed. Please try again."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verifikasi keamanan gagal. Silakan coba lagi."
+          }
+        }
+      }
+    },
+    "error_bot_challenge_required" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Please complete the security check to continue."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selesaikan pemeriksaan keamanan untuk melanjutkan."
+          }
+        }
+      }
+    },
+    "error_bot_challenge_unavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Security verification is unavailable in this build."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verifikasi keamanan tidak tersedia pada build ini."
+          }
+        }
+      }
+    },
     "error_conflict" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2186,6 +2237,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Memeriksa konfigurasi"
+          }
+        }
+      }
+    },
+    "turnstile_challenge_cancel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Batal"
+          }
+        }
+      }
+    },
+    "turnstile_challenge_subtitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verify that you are human so we can continue protecting your account."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pastikan Anda bukan bot agar kami dapat terus melindungi akun Anda."
+          }
+        }
+      }
+    },
+    "turnstile_challenge_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Security Verification"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verifikasi Keamanan"
           }
         }
       }

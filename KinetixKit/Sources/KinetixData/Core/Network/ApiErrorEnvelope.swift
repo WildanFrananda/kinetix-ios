@@ -7,6 +7,7 @@ public struct ApiErrorEnvelope: Sendable, Equatable {
     public let retryAfterSeconds: Int?
     public let field: String?
     public let traceId: String?
+    public let challengeUrl: String?
     public let isServiceJSON: Bool
 
     public init(
@@ -16,6 +17,7 @@ public struct ApiErrorEnvelope: Sendable, Equatable {
         retryAfterSeconds: Int? = nil,
         field: String? = nil,
         traceId: String? = nil,
+        challengeUrl: String? = nil,
         isServiceJSON: Bool = false,
     ) {
         self.error = error
@@ -24,6 +26,7 @@ public struct ApiErrorEnvelope: Sendable, Equatable {
         self.retryAfterSeconds = retryAfterSeconds
         self.field = field
         self.traceId = traceId
+        self.challengeUrl = challengeUrl
         self.isServiceJSON = isServiceJSON
     }
 
